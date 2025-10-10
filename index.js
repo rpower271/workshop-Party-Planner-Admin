@@ -1,6 +1,6 @@
 // === Constants ===
 const BASE = "https://fsa-crud-2aa9294fe819.herokuapp.com/api";
-const COHORT = ""; // Make sure to change this!
+const COHORT = "/2508-FTB-ET-WEB-FT"; // Make sure to change this!
 const API = BASE + COHORT;
 
 // === State ===
@@ -79,7 +79,7 @@ function PartyList() {
   const $ul = document.createElement("ul");
   $ul.classList.add("parties");
 
-  const $parties = parties.map(PartyListItem);
+  const $parties = parties?.map(PartyListItem);
   $ul.replaceChildren(...$parties);
 
   return $ul;
@@ -128,6 +128,60 @@ function GuestList() {
   return $ul;
 }
 
+function NewPartyForm() {
+  const $form = document.createElement("form");
+
+  $form.innerHTML = `
+  <h2>Add New Party</h2>
+    <input name="name" placeholder="Party Name" required />
+    <input name="date" type="datetime-local" required />
+    <input name="location" placeholder="Location" required />
+    <textarea name="description" placeholder="Description" required></textarea>
+    <button type="submit">Add Party</button>
+  `;
+  $form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const formData = new FormData(event.target);
+    const rawData = formData.get("date");
+    const isoDate = new Date(rawData).toISOString();
+    const newParty = {
+      name: formData.get("name"),
+      date: isoDate,
+      location: formData.get("location"),
+      description: formData.get("description"),
+    };
+    try {
+      const response = await fetch(API + "/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newParty),
+      });
+
+      if (!response.ok) throw new Error("Failed to create party");
+
+      await getParties();
+      $form.reset();
+    } catch (error) {
+      console.error(error);
+    }
+    event.target.reset();
+  });
+  return $form;
+}
+
+async function deletedParty(id) {
+  try {
+    await fetch(API + "/events/" + id, {
+      method: "DELETE",
+    });
+    selectedParty = undefined;
+    await getParties();
+  } catch (error) {
+    console.error(e);
+  }
+}
+
 // === Render ===
 function render() {
   const $app = document.querySelector("#app");
@@ -141,12 +195,14 @@ function render() {
       <section id="selected">
         <h2>Party Details</h2>
         <SelectedParty></SelectedParty>
+        <NewPartyForm></NewPartyForm>
       </section>
     </main>
   `;
 
   $app.querySelector("PartyList").replaceWith(PartyList());
   $app.querySelector("SelectedParty").replaceWith(SelectedParty());
+  $app.querySelector("NewPartyForm").replaceWith(NewPartyForm());
 }
 
 async function init() {
